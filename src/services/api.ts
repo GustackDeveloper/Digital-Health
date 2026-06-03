@@ -19,3 +19,8 @@ export const createPatient = async (patientData: Partial<IPatient>): Promise<IPa
   const { data } = await api.post<{ success: boolean; data: IPatient }>('/patients', patientData);
   return data.data;
 };
+
+export const generateAIQuestions = async (symptom: string, painLevel: number, language: string): Promise<{ questions: {id: string, question: string, type: string}[] }> => {
+  const { data } = await api.post('/generate-questions', { symptom, painLevel, language });
+  return data;
+};

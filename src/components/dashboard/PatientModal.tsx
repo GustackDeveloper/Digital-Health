@@ -9,7 +9,7 @@ interface PatientModalProps {
 }
 
 export function PatientModal({ patient, isOpen, onClose }: PatientModalProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   if (!isOpen || !patient) return null;
 
@@ -25,21 +25,16 @@ export function PatientModal({ patient, isOpen, onClose }: PatientModalProps) {
   };
 
   const formatAnswers = (answers: Record<string, string>) => {
-    if (!answers || Object.keys(answers).length === 0) return 'Ninguna';
+    if (!answers || Object.keys(answers).length === 0) return t('dashboard.modalNone');
     
-    const keyMap: Record<string, string> = {
-      radiatesToLeftArm: 'Irradiación al brazo/cuello',
-      shortnessOfBreath: 'Dificultad respiratoria/Asfixia',
-      worstHeadache: 'Peor dolor de cabeza de su vida',
-      severeBleeding: 'Sangrado que no se detiene'
-    };
-
+    // Now answers come from dynamic AI questions, where the key is usually an ID like 'q1' or 'duration_ai'
+    // But the question text itself might not be the key. Wait, the frontend stores the answers with the question ID as the key.
+    // If the answers object only has IDs, we might not have the question text easily available here unless we store it.
+    // However, we can just display the raw key and value for now.
     return Object.entries(answers).map(([key, val]) => (
       <div key={key} className="mb-2">
-        <span className="font-medium text-gray-700">{keyMap[key] || key}: </span>
-        <span className={val === 'yes' ? 'text-red-600 font-bold' : 'text-gray-600'}>
-          {val === 'yes' ? 'Sí' : 'No'}
-        </span>
+        <span className="font-medium text-gray-700">{key}: </span>
+        <span className="text-gray-900 font-semibold">{val}</span>
       </div>
     ));
   };
@@ -87,6 +82,22 @@ export function PatientModal({ patient, isOpen, onClose }: PatientModalProps) {
                   {t('dashboard.modalArrival')}: {new Date(patient.createdAt).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}
                 </div>
               </div>
+              
+              {/* Allergies and Medications Display */}
+              {(patient.allergies || patient.medications) && (
+                <div className="mt-4 p-3 bg-red-50 border border-red-100 rounded-lg text-sm">
+                  {patient.allergies && (
+                    <div className="mb-1">
+                      <span className="font-bold text-red-800">Alergias:</span> <span className="text-red-700">{patient.allergies}</span>
+                    </div>
+                  )}
+                  {patient.medications && (
+                    <div>
+                      <span className="font-bold text-blue-800">Medicamentos:</span> <span className="text-blue-700">{patient.medications}</span>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
             <div className={`px-4 py-2 rounded-xl text-center font-bold shadow-sm ${getTriageColor(patient.triageLevel)}`}>
               {t('dashboard.modalLevel')} {patient.triageLevel}
@@ -102,8 +113,10 @@ export function PatientModal({ patient, isOpen, onClose }: PatientModalProps) {
                 <Activity className="w-4 h-4 mr-2" />
                 {t('dashboard.modalReason')}
               </h4>
-              <p className="text-lg text-gray-900 font-medium mb-2">{patient.mainSymptom}</p>
-              <div className="flex space-x-4 text-sm">
+              <p className="text-lg text-gray-900 font-medium mb-2">
+                {patient.clinicalSummary ? (patient.clinicalSummary as any)[language] || patient.mainSymptom : patient.mainSymptom}
+              </p>
+              <div className="flex space-x-4 text-sm mt-3">
                 <span className="bg-white px-3 py-1 rounded-md border shadow-sm">
                   <span className="text-gray-500">{t('dashboard.modalDuration')}</span> <span className="font-semibold text-gray-800">{patient.symptomDuration}</span>
                 </span>
@@ -129,7 +142,7 @@ export function PatientModal({ patient, isOpen, onClose }: PatientModalProps) {
                 {t('dashboard.modalAI')}
               </h4>
               <p className="text-sm text-gray-700 leading-relaxed">
-                {patient.triageReasoning}
+                {patient.translatedReasoning ? (patient.translatedReasoning as any)[language] || patient.triageReasoning : patient.triageReasoning}
               </p>
             </div>
 
@@ -142,7 +155,7 @@ export function PatientModal({ patient, isOpen, onClose }: PatientModalProps) {
             onClick={onClose}
             className="px-6 py-2 bg-gray-200 text-gray-800 font-medium rounded-lg hover:bg-gray-300 transition"
           >
-            Cerrar
+            {t('dashboard.modalClose')}
           </button>
         </div>
 

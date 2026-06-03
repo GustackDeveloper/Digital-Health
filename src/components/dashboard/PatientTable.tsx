@@ -12,7 +12,7 @@ interface PatientTableProps {
 }
 
 export function PatientTable({ patients, title, emptyMessage, isConsultation = false, onActionClick, onViewDetails }: PatientTableProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const getTriageColor = (level: number) => {
     switch (level) {
@@ -74,12 +74,14 @@ export function PatientTable({ patients, title, emptyMessage, isConsultation = f
                   </div>
                 </td>
                 <td className="px-6 py-4">
-                  <div className="text-sm text-gray-900 font-medium">{patient.mainSymptom}</div>
+                  <div className="text-sm text-gray-900 font-medium">
+                    {patient.clinicalSummary ? (patient.clinicalSummary as any)[language] || patient.mainSymptom : patient.mainSymptom}
+                  </div>
                   <div className="text-xs text-gray-500">Dolor: {patient.painLevel}/10 • {patient.symptomDuration}</div>
                 </td>
                 <td className="px-6 py-4">
                   <div className="text-sm text-gray-700 max-w-xs break-words">
-                    {patient.triageReasoning}
+                    {patient.translatedReasoning ? (patient.translatedReasoning as any)[language] || patient.triageReasoning : patient.triageReasoning}
                   </div>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm font-medium flex space-x-2">

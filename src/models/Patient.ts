@@ -7,12 +7,16 @@ export interface IPatientModel extends Document {
   age: number;
   gender: string;
   contactNumber: string;
+  allergies?: string;
+  medications?: string;
   mainSymptom: string;
   symptomDuration: string;
   painLevel: number; // 1-10
   dynamicAnswers: Record<string, string>;
   triageLevel: TriageLevel; // 1: Resuscitation, 2: Emergency, 3: Urgent, 4: Less Urgent, 5: Non Urgent
   triageReasoning: string;
+  translatedReasoning?: { es: string; en: string; de: string; ru: string };
+  clinicalSummary?: { es: string; en: string; de: string; ru: string };
   status: PatientStatus; // 'waiting', 'in-consultation', 'discharged'
   createdAt: Date;
 }
@@ -23,6 +27,8 @@ const PatientSchema: Schema = new Schema({
   age: { type: Number, required: true },
   gender: { type: String, required: true },
   contactNumber: { type: String, required: true },
+  allergies: { type: String, default: '' },
+  medications: { type: String, default: '' },
   
   // Symptoms & Anamnesis
   mainSymptom: { type: String, required: true },
@@ -33,6 +39,8 @@ const PatientSchema: Schema = new Schema({
   // Triage Results
   triageLevel: { type: Number, required: true, default: 5 },
   triageReasoning: { type: String, required: true },
+  translatedReasoning: { type: Schema.Types.Mixed, default: null },
+  clinicalSummary: { type: Schema.Types.Mixed, default: null },
   
   // App logic
   status: { type: String, enum: ['waiting', 'in-consultation', 'discharged'], default: 'waiting' },

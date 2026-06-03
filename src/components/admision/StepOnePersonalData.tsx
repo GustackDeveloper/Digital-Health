@@ -72,6 +72,27 @@ export function StepOnePersonalData({ register, errors, onNext }: StepOneProps) 
         {errors.contactNumber && <p className="text-red-500 text-xs mt-1">{errors.contactNumber.message as string}</p>}
       </div>
 
+      <div className="grid grid-cols-2 gap-4 border-t pt-4 mt-2">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">{t('admission.allergies')}</label>
+          <input 
+            {...register('allergies')} 
+            type="text" 
+            placeholder={t('admission.allergiesPlaceholder')}
+            className="w-full rounded-lg p-3 border border-gray-300 text-gray-900 focus:ring-blue-500 focus:border-blue-500" 
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">{t('admission.medications')}</label>
+          <input 
+            {...register('medications')} 
+            type="text" 
+            placeholder={t('admission.medicationsPlaceholder')}
+            className="w-full rounded-lg p-3 border border-gray-300 text-gray-900 focus:ring-blue-500 focus:border-blue-500" 
+          />
+        </div>
+      </div>
+
       <button 
         type="button" 
         onClick={onNext} 

@@ -1,54 +1,74 @@
-import OpenAI from 'openai';
+import { GoogleGenerativeAI } from '@google/generative-ai';
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY || 'dummy_key_to_prevent_crash',
-});
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || 'dummy_key');
 
-export async function calculateTriage(patientData: Record<string, unknown>): Promise<{ level: number; reasoning: string }> {
-  const { mainSymptom, painLevel, dynamicAnswers } = patientData as { mainSymptom: string, painLevel: number, dynamicAnswers: Record<string, string> };
+export async function calculateTriage(patientData: Record<string, unknown>): Promise<{ level: number; reasoning: string; translatedReasoning?: any; clinicalSummary?: any }> {
+  const { mainSymptom, painLevel, dynamicAnswers, language = 'es', symptomDuration, allergies, medications } = patientData as { mainSymptom: string, painLevel: number, dynamicAnswers: Record<string, string>, language?: string, symptomDuration?: string, allergies?: string, medications?: string };
 
   // 1. Try to use Artificial Intelligence (If API Key is present)
-  if (process.env.OPENAI_API_KEY) {
+  if (process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'dummy_key') {
     try {
       const prompt = `
-        Eres un experto médico de triaje de urgencias utilizando el Sistema Manchester (MTS) y el Índice de Severidad de Emergencia (ESI).
-        Analiza cuidadosamente al siguiente paciente que acaba de llegar a urgencias:
+        You are an expert emergency room triage doctor using the Manchester Triage System (MTS) and Emergency Severity Index (ESI).
+        Carefully analyze the following patient who has just arrived at the ER:
         
-        - Síntoma principal descrito por el paciente: "${mainSymptom}"
-        - Nivel de dolor actual (Escala 0-10): ${painLevel}
-        - Respuestas a la anamnesis dinámica: ${JSON.stringify(dynamicAnswers || {})}
+        - Main symptom described by the patient: "${mainSymptom}"
+        - Symptom duration: "${symptomDuration || 'Unknown'}"
+        - Current pain level (0-10 scale): ${painLevel}
+        - Known Allergies: "${allergies || 'None reported'}"
+        - Current Medications: "${medications || 'None reported'}"
+        - Answers to dynamic anamnesis: ${JSON.stringify(dynamicAnswers || {})}
 
-        Tu tarea es determinar la prioridad médica del paciente.
-        Reglas de prioridad:
-        1: Resucitación (Riesgo inminente de muerte. Ej: Paro cardíaco, sangrado masivo, dolor de pecho irradiado con asfixia).
-        2: Emergencia (Alto riesgo de deterioro rápido o dolor severo >8/10. Ej: Peor dolor de cabeza, dolor torácico sospechoso).
-        3: Urgencia (Requiere múltiples recursos, constante vital estable. Ej: Dolor abdominal moderado).
-        4: Menos Urgente (Requiere un solo recurso. Ej: Infección respiratoria simple, fiebre leve).
-        5: No Urgente (Consulta general, sin urgencia real).
+        Your task is to determine the medical priority of the patient and create a multilingual clinical summary.
+        Priority rules:
+        1: Resuscitation (Imminent risk of death. E.g., Cardiac arrest, massive bleeding, radiating chest pain with asphyxia).
+        2: Emergency (High risk of rapid deterioration or severe pain >8/10. E.g., Worst headache of life, suspicious chest pain).
+        3: Urgency (Requires multiple resources, stable vitals. E.g., Moderate abdominal pain).
+        4: Less Urgent (Requires a single resource. E.g., Simple respiratory infection, mild fever).
+        5: Non-Urgent (General consultation, no real emergency).
 
-        Debes devolver ÚNICAMENTE un objeto JSON válido con la siguiente estructura estricta:
+        You must return ONLY a valid JSON object with the following strict structure:
         {
-          "level": <número del 1 al 5>,
-          "reasoning": "<justificación médica profesional y concisa en español (máximo 2 oraciones) del porqué de este nivel>"
+          "level": <number from 1 to 5>,
+          "reasoning": {
+            "en": "<professional and concise medical justification in English>",
+            "es": "<professional and concise medical justification in Spanish>",
+            "de": "<professional and concise medical justification in German>",
+            "ru": "<professional and concise medical justification in Russian>"
+          },
+          "clinicalSummary": {
+            "en": "<Concise clinical summary (e.g. 'Patient presents with chest pain for 2 hours. Pain level 8/10. Radiates to left arm: Yes.') in English>",
+            "es": "<Concise clinical summary in Spanish>",
+            "de": "<Concise clinical summary in German>",
+            "ru": "<Concise clinical summary in Russian>"
+          }
         }
       `;
 
-      const response = await openai.chat.completions.create({
-        model: 'gpt-3.5-turbo',
-        messages: [{ role: 'system', content: prompt }],
-        response_format: { type: 'json_object' },
-        temperature: 0.2, // Low temperature for consistent responses
+      const model = genAI.getGenerativeModel({ 
+        model: "gemini-2.5-flash",
+        generationConfig: {
+          responseMimeType: "application/json",
+          temperature: 0.2
+        }
       });
 
-      const resultText = response.choices[0].message.content;
+      const response = await model.generateContent(prompt);
+      const resultText = response.response.text();
+      
       if (resultText) {
         const result = JSON.parse(resultText);
-        if (result.level && result.reasoning) {
-          return { level: Number(result.level), reasoning: String(result.reasoning) };
+        if (result.level && result.reasoning && result.clinicalSummary) {
+          return { 
+            level: Number(result.level), 
+            reasoning: String(result.reasoning[language as keyof typeof result.reasoning] || result.reasoning['en']),
+            translatedReasoning: result.reasoning,
+            clinicalSummary: result.clinicalSummary
+          };
         }
       }
     } catch (error) {
-      console.error("Error in Triage AI evaluation. Falling back to manual logic...", error);
+      console.error("Error in Triage AI evaluation with Gemini. Falling back to manual logic...", error);
     }
   }
 

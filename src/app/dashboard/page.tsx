@@ -1,8 +1,9 @@
 'use client';
 
 import useSWR from 'swr';
-import { Activity, Clock, CheckCircle, AlertOctagon, HeartPulse, LogOut, Search } from 'lucide-react';
+import { Activity, Clock, CheckCircle, AlertOctagon, HeartPulse, LogOut, Search, Home } from 'lucide-react';
 import { signOut } from 'next-auth/react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { getPatients, updatePatientStatus } from '@/services/api';
@@ -65,14 +66,19 @@ export default function DashboardPage() {
         
         {/* Header */}
         <header className="bg-white p-6 rounded-2xl shadow-sm flex justify-between items-center">
-          <div>
-            <h1 className="text-3xl font-extrabold text-gray-900 flex items-center">
-              <Activity className="w-8 h-8 text-blue-600 mr-3" />
-              {t('dashboard.headerTitle')}
-            </h1>
-            <p className="text-gray-500 mt-1 flex items-center">
-              <Clock className="w-4 h-4 mr-1" /> {t('dashboard.realTime')}
-            </p>
+          <div className="flex items-center space-x-4">
+            <Link href="/" className="text-gray-400 hover:text-blue-600 transition p-2 bg-gray-50 rounded-lg">
+              <Home className="w-5 h-5" />
+            </Link>
+            <div>
+              <h1 className="text-3xl font-extrabold text-gray-900 flex items-center">
+                <Activity className="w-8 h-8 text-blue-600 mr-3" />
+                {t('dashboard.headerTitle')}
+              </h1>
+              <p className="text-gray-500 mt-1 flex items-center">
+                <Clock className="w-4 h-4 mr-1" /> {t('dashboard.realTime')}
+              </p>
+            </div>
           </div>
           <button 
             onClick={() => signOut({ callbackUrl: '/' })}

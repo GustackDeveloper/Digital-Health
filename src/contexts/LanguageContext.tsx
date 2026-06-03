@@ -6,6 +6,8 @@ import { dictionaries, Locale } from '@/i18n/dictionaries';
 interface LanguageContextProps {
   locale: Locale;
   setLocale: (locale: Locale) => void;
+  language: string;
+  setLanguage: (lang: string) => void;
   t: (key: string) => string;
 }
 
@@ -31,7 +33,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <LanguageContext.Provider value={{ locale, setLocale, t }}>
+    <LanguageContext.Provider value={{ locale, setLocale, language: locale, setLanguage: (lang: string) => setLocale(lang as Locale), t }}>
       {children}
     </LanguageContext.Provider>
   );

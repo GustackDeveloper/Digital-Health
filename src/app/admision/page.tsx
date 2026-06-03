@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Stethoscope, AlertTriangle, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { Stethoscope, AlertTriangle, ArrowRight, CheckCircle2, Home } from 'lucide-react';
+import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -58,7 +59,7 @@ export default function AdmisionPage() {
 
   const painLevelValue = watch('painLevel');
 
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const handleDynamicChange = (key: string, value: string) => {
     const currentAnswers = watch('dynamicAnswers') || {};
@@ -87,7 +88,12 @@ export default function AdmisionPage() {
     const loadingToast = toast.loading('Procesando admisión...');
     
     try {
-      await createPatient(data);
+      // Add the current language to the data payload so the backend can use it for AI translation
+      const patientData = {
+        ...data,
+        language
+      };
+      await createPatient(patientData);
 
       toast.success('Registro completado con éxito', { id: loadingToast });
       setSuccess(true);
@@ -125,6 +131,12 @@ export default function AdmisionPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 flex justify-center py-12 px-4 sm:px-6 lg:px-8 relative">
+      <div className="absolute top-4 left-4 sm:left-8 z-10">
+        <Link href="/" className="text-gray-500 hover:text-blue-600 transition flex items-center bg-white px-4 py-2 rounded-lg shadow-sm border border-gray-100">
+          <Home className="w-4 h-4 mr-2" />
+          <span className="text-sm font-medium">{t('admission.homeBtn') || 'Inicio'}</span>
+        </Link>
+      </div>
       <LanguageSwitcher />
       <div className="max-w-xl w-full space-y-8 bg-white p-10 rounded-2xl shadow-xl mt-8">
         <div className="text-center">
@@ -160,9 +172,8 @@ export default function AdmisionPage() {
 
           {step === 3 && (
             <StepThreeDynamicAnamnesis 
-              hasChestPain={hasChestPain}
-              hasHeadache={hasHeadache}
-              hasBleeding={hasBleeding}
+              symptom={mainSymptomValue}
+              painLevel={painLevelValue}
               isSubmitting={isSubmitting}
               onDynamicChange={handleDynamicChange}
               onPrev={prevStep}

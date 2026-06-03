@@ -10,12 +10,15 @@ export async function POST(req: Request) {
     await dbConnect();
     const body = await req.json();
 
-    const { level, reasoning } = await calculateTriage(body);
+    // Calculate Triage automatically
+    const { level, reasoning, translatedReasoning, clinicalSummary } = await calculateTriage(body);
 
     const patient = new Patient({
       ...body,
       triageLevel: level,
       triageReasoning: reasoning,
+      translatedReasoning: translatedReasoning || null,
+      clinicalSummary: clinicalSummary || null,
       status: 'waiting'
     });
 
